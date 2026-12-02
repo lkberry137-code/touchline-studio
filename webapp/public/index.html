@@ -31,13 +31,33 @@
       <div class="sidebar-footer">
         <button id="key-settings-btn" class="key-pill" type="button">
           <span class="key-dot" id="key-dot"></span>
-          <span id="key-status-label">Shared Studio Key</span>
+          <span class="key-pill-text">
+            <span id="key-status-label">Use Your Own Key</span>
+            <span id="key-status-sub" class="key-status-sub">30s Google AI Studio setup</span>
+          </span>
         </button>
       </div>
     </aside>
 
     <!-- Main Workspace -->
     <main class="workspace">
+      <!-- Prominent BYOK Setup Banner (shown when no key is configured) -->
+      <div id="byok-banner" class="byok-banner hidden">
+        <div class="byok-banner-body">
+          <div class="byok-banner-title">
+            <span class="byok-badge">API Key Needed</span>
+            Use your own Gemini API key to write scripts &amp; render podcast audio
+          </div>
+          <p class="byok-banner-desc">
+            Grab a key from Google AI Studio in ~30 seconds and paste it here. Your key is saved only in your browser &mdash; never stored on our server.
+          </p>
+        </div>
+        <div class="byok-banner-actions">
+          <a class="btn btn-subtle btn-sm" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Get Key in AI Studio &nearr;</a>
+          <button id="banner-add-key-btn" class="btn btn-primary btn-sm" type="button">Add Your Own Key</button>
+        </div>
+      </div>
+
       <header class="show-header">
         <div class="show-header-left">
           <div class="club-crest" id="show-crest">BR</div>
@@ -47,6 +67,10 @@
           </div>
         </div>
         <div class="show-header-actions">
+          <button id="header-key-btn" class="btn btn-key" type="button">
+            <span class="key-dot" id="header-key-dot"></span>
+            <span id="header-key-label">Use Your Own Key</span>
+          </button>
           <a id="rss-link" class="btn btn-subtle" href="#" target="_blank" rel="noopener">RSS Feed</a>
           <button id="header-new-ep-btn" class="btn btn-primary">+ New Episode</button>
         </div>
@@ -344,24 +368,55 @@
     </div>
   </div>
 
-  <!-- Modal: API Key (Shared / BYOK) -->
+  <!-- Modal: API Key (Bring Your Own Key) -->
   <div id="key-modal" class="modal hidden">
     <div class="modal-backdrop" data-close="key-modal"></div>
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-wide">
       <div class="modal-header">
-        <h2>Gemini API Key Settings</h2>
+        <h2>Use Your Own Gemini API Key</h2>
         <button class="icon-close" data-close="key-modal">&times;</button>
       </div>
-      <p class="section-desc">
-        Right now the studio uses the <strong>shared server key</strong> automatically so your mates can try it immediately. To use your own quota (Bring Your Own Key), paste a Google AI Studio key below — it's stored only in your browser.
-      </p>
-      <div class="form-group">
-        <label class="field-label" for="byok-input">Personal Gemini API Key (optional)</label>
-        <input id="byok-input" class="input" type="password" placeholder="Leave blank to use the shared studio key" />
+
+      <div id="key-modal-status" class="key-status-bar">
+        <span class="key-dot" id="modal-key-dot"></span>
+        <span id="modal-key-status-text">Checking key status...</span>
       </div>
+
+      <div id="key-modal-prompt" class="key-prompt-alert hidden"></div>
+
+      <div class="byok-steps-box">
+        <div class="byok-steps-heading">How to get your Gemini API key (~30 seconds)</div>
+        <ol class="byok-steps">
+          <li>
+            Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener"><strong>Google AI Studio &rarr; API Keys &nearr;</strong></a> and sign in with your Google account.
+          </li>
+          <li>
+            Click <strong>Create API key</strong> (if asked, choose or create a Google Cloud project).
+          </li>
+          <li>
+            Copy the generated key &mdash; it starts with <code>AIza...</code>.
+          </li>
+          <li>
+            Paste it below and hit <strong>Save Personal Key</strong>. You're ready to draft scripts &amp; render podcast audio!
+          </li>
+        </ol>
+        <p class="byok-privacy-note">
+          <strong>Privacy &amp; Cost:</strong> Your key is saved <em>only</em> in your browser (<code>localStorage</code>) and never written to our server database. Gemini 2.5 Flash script drafting works on Google's free tier; multi-speaker TTS audio uses your personal AI Studio quota.
+        </p>
+      </div>
+
+      <div class="form-group">
+        <label class="field-label" for="byok-input">Your Gemini API Key</label>
+        <div class="key-input-row">
+          <input id="byok-input" class="input" type="password" autocomplete="off" spellcheck="false" placeholder="AIzaSy..." />
+          <button id="toggle-byok-vis-btn" class="btn btn-subtle btn-sm" type="button">Show</button>
+        </div>
+        <div id="byok-feedback" class="byok-feedback"></div>
+      </div>
+
       <div class="form-actions">
-        <button id="save-byok-btn" class="btn btn-primary" type="button">Save Key</button>
-        <button id="clear-byok-btn" class="btn btn-subtle" type="button">Use Shared Key</button>
+        <button id="save-byok-btn" class="btn btn-primary" type="button">Save Personal Key</button>
+        <button id="clear-byok-btn" class="btn btn-subtle" type="button">Remove Personal Key</button>
       </div>
     </div>
   </div>

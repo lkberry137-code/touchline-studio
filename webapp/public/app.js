@@ -64,19 +64,114 @@ function activeEpisode() {
   return state.episodes.find((e) => e.id === state.activeEpisodeId) || null;
 }
 
+function maskKey(key) {
+  if (!key) return "";
+  if (key.length <= 10) return "••••••";
+  return `${key.slice(0, 6)}…${key.slice(-4)}`;
+}
+
+function hasUsableKey() {
+  return Boolean(getByokKey() || state.config?.hasSharedKey);
+}
+
+function openKeyModal(promptMessage = "") {
+  const input = document.getElementById("byok-input");
+  const visBtn = document.getElementById("toggle-byok-vis-btn");
+  const promptEl = document.getElementById("key-modal-prompt");
+  const feedbackEl = document.getElementById("byok-feedback");
+
+  input.value = getByokKey();
+  input.type = "password";
+  if (visBtn) visBtn.textContent = "Show";
+  if (feedbackEl) {
+    feedbackEl.textContent = "";
+    feedbackEl.className = "byok-feedback";
+  }
+
+  if (promptMessage) {
+    promptEl.textContent = promptMessage;
+    promptEl.classList.remove("hidden");
+  } else {
+    promptEl.classList.add("hidden");
+  }
+
+  updateKeyPill();
+  document.getElementById("key-modal").classList.remove("hidden");
+  setTimeout(() => input.focus(), 30);
+}
+
 function updateKeyPill() {
   const byok = getByokKey();
+  const hasShared = Boolean(state.config?.hasSharedKey);
+
+  // Sidebar footer button
+  const sidebarBtn = document.getElementById("key-settings-btn");
   const label = document.getElementById("key-status-label");
+  const sub = document.getElementById("key-status-sub");
   const dot = document.getElementById("key-dot");
+
+  // Header button
+  const headerBtn = document.getElementById("header-key-btn");
+  const headerLabel = document.getElementById("header-key-label");
+  const headerDot = document.getElementById("header-key-dot");
+
+  // Top setup banner
+  const banner = document.getElementById("byok-banner");
+
+  // Modal status & clear button
+  const modalDot = document.getElementById("modal-key-dot");
+  const modalText = document.getElementById("modal-key-status-text");
+  const clearBtn = document.getElementById("clear-byok-btn");
+
   if (byok) {
-    label.textContent = "Personal Key (BYOK)";
-    dot.style.background = "#60a5fa";
-  } else if (state.config?.hasSharedKey) {
-    label.textContent = "Shared Studio Key";
+    const masked = maskKey(byok);
+    label.textContent = "Personal Key Active";
+    if (sub) sub.textContent = `${masked} · stored in browser`;
     dot.style.background = "#34d399";
+    sidebarBtn.classList.remove("needs-key");
+
+    if (headerLabel) headerLabel.textContent = "Your Key Active";
+    if (headerDot) headerDot.style.background = "#34d399";
+    if (headerBtn) headerBtn.classList.remove("needs-key");
+
+    if (banner) banner.classList.add("hidden");
+
+    if (modalDot) modalDot.style.background = "#34d399";
+    if (modalText) modalText.textContent = `Using your personal Gemini key (${masked})`;
+    if (clearBtn) {
+      clearBtn.textContent = hasShared ? "Switch to Shared Key" : "Remove Personal Key";
+      clearBtn.classList.remove("hidden");
+    }
+  } else if (hasShared) {
+    label.textContent = "Use Your Own Key";
+    if (sub) sub.textContent = "Using shared key · click to switch";
+    dot.style.background = "#60a5fa";
+    sidebarBtn.classList.remove("needs-key");
+
+    if (headerLabel) headerLabel.textContent = "Use Your Own Key";
+    if (headerDot) headerDot.style.background = "#60a5fa";
+    if (headerBtn) headerBtn.classList.remove("needs-key");
+
+    if (banner) banner.classList.add("hidden");
+
+    if (modalDot) modalDot.style.background = "#60a5fa";
+    if (modalText) modalText.textContent = "Using the shared server key — add your own below anytime";
+    if (clearBtn) clearBtn.classList.add("hidden");
   } else {
-    label.textContent = "Add Gemini API Key";
-    dot.style.background = "#f87171";
+    label.textContent = "Add Your Own Key";
+    if (sub) sub.textContent = "30s Google AI Studio setup";
+    dot.style.background = "#f59e0b";
+    sidebarBtn.classList.add("needs-key");
+
+    if (headerLabel) headerLabel.textContent = "Add Your Own Key";
+    if (headerDot) headerDot.style.background = "#f59e0b";
+    if (headerBtn) headerBtn.classList.add("needs-key");
+
+    if (banner) banner.classList.remove("hidden");
+
+    if (modalDot) modalDot.style.background = "#f59e0b";
+    if (modalText) modalText.textContent = "No API key configured yet — paste your Gemini key below";
+    if (clearBtn) clearBtn.classList.add("hidden");
   }
 }
 
@@ -423,17 +518,53 @@ function setupInteractions() {
     document.getElementById("new-show-modal").classList.remove("hidden");
   });
 
-  document.getElementById("key-settings-btn").addEventListener("click", () => {
-    document.getElementById("byok-input").value = getByokKey();
-    document.getElementById("key-modal").classList.remove("hidden");
+  document.getElementById("key-settings-btn").addEventListener("click", () => openKeyModal());
+  document.getElementById("header-key-btn").addEventListener("click", () => openKeyModal());
+  document.getElementById("banner-add-key-btn").addEventListener("click", () => openKeyModal());
+
+  document.getElementById("toggle-byok-vis-btn").addEventListener("click", () => {
+    const input = document.getElementById("byok-input");
+    const btn = document.getElementById("toggle-byok-vis-btn");
+    const showing = input.type === "text";
+    input.type = showing ? "password" : "text";
+    btn.textContent = showing ? "Show" : "Hide";
   });
 
-  document.getElementById("save-byok-btn").addEventListener("click", () => {
-    const val = document.getElementById("byok-input").value.trim();
-    if (val) localStorage.setItem(BYOK_STORAGE_KEY, val);
-    else localStorage.removeItem(BYOK_STORAGE_KEY);
+  function saveByokKey() {
+    const input = document.getElementById("byok-input");
+    const feedback = document.getElementById("byok-feedback");
+    const val = input.value.trim();
+
+    if (!val) {
+      if (state.config?.hasSharedKey) {
+        localStorage.removeItem(BYOK_STORAGE_KEY);
+        updateKeyPill();
+        document.getElementById("key-modal").classList.add("hidden");
+        return;
+      }
+      feedback.textContent = "Paste your Gemini API key (starts with AIza...) above to save.";
+      feedback.className = "byok-feedback error";
+      input.focus();
+      return;
+    }
+
+    if (/\s/.test(val)) {
+      feedback.textContent = "That key contains spaces — double-check you copied only the API key.";
+      feedback.className = "byok-feedback error";
+      return;
+    }
+
+    localStorage.setItem(BYOK_STORAGE_KEY, val);
     updateKeyPill();
     document.getElementById("key-modal").classList.add("hidden");
+  }
+
+  document.getElementById("save-byok-btn").addEventListener("click", saveByokKey);
+  document.getElementById("byok-input").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      saveByokKey();
+    }
   });
 
   document.getElementById("clear-byok-btn").addEventListener("click", () => {
@@ -483,6 +614,10 @@ function setupInteractions() {
 
   // Generate Script with Gemini
   document.getElementById("generate-script-btn").addEventListener("click", async () => {
+    if (!hasUsableKey()) {
+      openKeyModal("Add your free Gemini API key below first, then click Generate Script again.");
+      return;
+    }
     const show = activeShow();
     if (!show) return;
     const btn = document.getElementById("generate-script-btn");
@@ -550,6 +685,10 @@ function setupInteractions() {
 
   // Inline Edit & Render
   async function triggerRender(epId) {
+    if (!hasUsableKey()) {
+      openKeyModal("Add your Gemini API key below first, then click Render Episode Audio again.");
+      return;
+    }
     const { episode } = await apiFetch(`/api/episodes/${epId}/render`, { method: "POST" });
     const idx = state.episodes.findIndex((e) => e.id === epId);
     if (idx !== -1) state.episodes[idx] = episode;
@@ -638,6 +777,10 @@ function setupInteractions() {
 
   // 1-Click Host Audition
   document.getElementById("audition-hosts-btn").addEventListener("click", async () => {
+    if (!hasUsableKey()) {
+      openKeyModal("Add your Gemini API key below first, then click Audition Hosts again.");
+      return;
+    }
     const show = activeShow();
     if (!show) return;
     const btn = document.getElementById("audition-hosts-btn");
@@ -663,6 +806,13 @@ function setupInteractions() {
       status.textContent = err.message;
     } finally {
       btn.disabled = false;
+    }
+  });
+
+  // Escape closes any open modal
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      document.querySelectorAll(".modal:not(.hidden)").forEach((m) => m.classList.add("hidden"));
     }
   });
 }
