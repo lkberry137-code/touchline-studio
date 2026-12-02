@@ -23,6 +23,7 @@ body {
   color: var(--text);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
 }
 
 .hidden { display: none !important; }
@@ -31,7 +32,7 @@ body {
 /* Shell */
 .app-shell {
   display: grid;
-  grid-template-columns: 260px 1fr;
+  grid-template-columns: 260px minmax(0, 1fr);
   min-height: 100vh;
 }
 
@@ -267,6 +268,7 @@ body {
   padding: 28px 34px 64px;
   max-width: 1180px;
   width: 100%;
+  min-width: 0;
   margin: 0 auto;
 }
 
@@ -428,16 +430,23 @@ body {
 
 .two-col {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
 }
 
 /* Episodes & Player Layout */
 .episodes-layout {
   display: grid;
-  grid-template-columns: 270px 1fr;
+  grid-template-columns: 270px minmax(0, 1fr);
   gap: 24px;
   align-items: start;
+}
+
+.episode-sidebar-col,
+.player-main-col,
+.episode-detail {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .panel-heading {
@@ -558,6 +567,8 @@ body {
   top: 12px;
   z-index: 10;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .console-top {
@@ -579,6 +590,7 @@ body {
   border-radius: 999px;
   background: var(--surface-elevated);
   border: 1px solid var(--border);
+  max-width: 100%;
 }
 
 .speaker-dot {
@@ -586,6 +598,7 @@ body {
   height: 8px;
   border-radius: 50%;
   background: var(--club);
+  flex-shrink: 0;
 }
 
 .console-utils {
@@ -599,11 +612,14 @@ body {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .scrubber {
-  flex: 1;
-  min-width: 190px;
+  flex: 1 1 180px;
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -611,6 +627,8 @@ body {
 
 .scrubber input[type="range"] {
   flex: 1;
+  min-width: 0;
+  width: 100%;
   accent-color: var(--club);
   cursor: pointer;
 }
@@ -619,12 +637,14 @@ body {
   font-family: "JetBrains Mono", monospace;
   font-size: 12px;
   color: var(--muted);
+  flex-shrink: 0;
 }
 
 .chapter-strip {
   display: flex;
+  flex-wrap: wrap;
   gap: 7px;
-  overflow-x: auto;
+  max-width: 100%;
   margin-top: 14px;
   padding-top: 14px;
   border-top: 1px solid var(--border);
@@ -632,6 +652,9 @@ body {
 
 .chapter-pill {
   white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 12px;
   padding: 5px 10px;
   border-radius: 7px;
@@ -701,7 +724,7 @@ body {
 /* Studio & Settings Cards */
 .studio-grid, .settings-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 20px;
 }
 .full-span { grid-column: 1 / -1; }
@@ -711,6 +734,7 @@ body {
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 20px 22px;
+  min-width: 0;
 }
 
 .section-title {
@@ -947,10 +971,10 @@ kbd {
 }
 
 @media (max-width: 900px) {
-  .app-shell { grid-template-columns: 1fr; }
+  .app-shell { grid-template-columns: minmax(0, 1fr); }
   .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
   .workspace { padding: 20px 16px 48px; }
   .episodes-layout, .studio-grid, .settings-grid, .two-col {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
