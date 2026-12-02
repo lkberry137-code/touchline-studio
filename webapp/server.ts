@@ -492,6 +492,11 @@ const server = http.createServer(async (req, res) => {
     // Sync seeded Episode 1 audio if background render just finished
     syncSeededEpisodeAudio();
 
+    // --- Health Check (Render / Docker) ---
+    if (method === "GET" && pathname === "/api/health") {
+      return sendJson(res, 200, { ok: true });
+    }
+
     // --- Metadata & Config ---
     if (method === "GET" && pathname === "/api/config") {
       return sendJson(res, 200, {
@@ -572,7 +577,11 @@ const server = http.createServer(async (req, res) => {
         return;
       }
       const episodes = listEpisodes(show.id);
-      const origin = `${url.protocol}//${url.host}`;
+      const forwardedProto = String(req.headers["x-forwarded-proto"] || "")
+        .split(",")[0]
+        .trim();
+      const proto = forwardedProto ? `${forwardedProto}:` : url.protocol;
+      const origin = `${proto}//${url.host}`;
       res.writeHead(200, { "Content-Type": MIME[".xml"] });
       res.end(buildRssXml(show, episodes, origin));
       return;

@@ -1,0 +1,11 @@
+.git
+node_modules
+dist
+output
+webapp/data
+.env
+*.mp3
+*.wav
+*.db
+*.db-shm
+*.db-wal

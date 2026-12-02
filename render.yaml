@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: touchline-studio
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_TTS_MODEL
+        value: gemini-3.1-flash-tts-preview
+    # To persist SQLite & rendered MP3s across deploys, upgrade to `plan: starter`
+    # and uncomment the disk block below:
+    # disk:
+    #   name: touchline-data
+    #   mountPath: /app/webapp/data
+    #   sizeGB: 1
