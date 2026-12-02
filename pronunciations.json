@@ -1,0 +1,55 @@
+{
+  "description": "Regex replacements applied right before TTS synthesis so football shorthand, currency, and Bristol/FM names sound natural in British English.",
+  "rules": [
+    {
+      "pattern": "£(\\d+(?:\\.\\d+)?)m\\b",
+      "flags": "gi",
+      "replacement": "$1 million pounds"
+    },
+    {
+      "pattern": "£(\\d+(?:\\.\\d+)?)k\\b",
+      "flags": "gi",
+      "replacement": "$1 thousand pounds"
+    },
+    {
+      "pattern": "\\bxG\\b",
+      "flags": "g",
+      "replacement": "ex-gee"
+    },
+    {
+      "pattern": "\\bDM\\b",
+      "flags": "g",
+      "replacement": "D-M"
+    },
+    {
+      "pattern": "\\b(\\d)-(\\d)-(\\d)-(\\d)\\b",
+      "flags": "g",
+      "replacement": "$1 $2 $3 $4"
+    },
+    {
+      "pattern": "\\b(\\d)-(\\d)-(\\d)\\b",
+      "flags": "g",
+      "replacement": "$1 $2 $3"
+    },
+    {
+      "pattern": "\\b1993[–-]94\\b",
+      "flags": "g",
+      "replacement": "1993 94"
+    },
+    {
+      "pattern": "\\b93[–-]94\\b",
+      "flags": "g",
+      "replacement": "93 94"
+    },
+    {
+      "pattern": "\\b(\\d+)-plus\\b",
+      "flags": "gi",
+      "replacement": "$1 plus"
+    },
+    {
+      "pattern": "\\bUTG\\b",
+      "flags": "g",
+      "replacement": "Up the Gas"
+    }
+  ]
+}

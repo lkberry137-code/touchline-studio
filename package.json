@@ -1,0 +1,25 @@
+{
+  "name": "touchline-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "render": "tsx src/render_episode.ts",
+    "render:gemini": "tsx src/render_episode.ts --provider gemini",
+    "render:edge": "tsx src/render_episode.ts --provider edge",
+    "dry-run": "tsx src/render_episode.ts --dry-run",
+    "smoke": "tsx src/render_episode.ts scripts/smoke_test.md output/smoke_test.mp3",
+    "smoke:gemini": "tsx src/render_episode.ts --provider gemini scripts/smoke_test.md output/smoke_test.mp3",
+    "studio": "tsx webapp/server.ts",
+    "player": "node player/server.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

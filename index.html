@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Gaslight Weekly — Ep 01</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --surface: #121c30;
+      --surface-2: #182540;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --rovers-blue: #1d63dc;
+      --rovers-blue-soft: rgba(29, 99, 220, 0.22);
+      --max: #38bdf8;
+      --barry: #f59e0b;
+      --priya: #a78bfa;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #16294f 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 28px 18px 64px;
+    }
+
+    .hero {
+      display: flex;
+      gap: 20px;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    /* Bristol Rovers quarters artwork */
+    .artwork {
+      width: 104px;
+      height: 104px;
+      flex-shrink: 0;
+      border-radius: 14px;
+      position: relative;
+      overflow: hidden;
+      border: 2px solid rgba(255,255,255,0.18);
+      background:
+        linear-gradient(90deg, #1557c7 50%, #f8fafc 50%) 0 0 / 100% 50% no-repeat,
+        linear-gradient(90deg, #f8fafc 50%, #1557c7 50%) 0 100% / 100% 50% no-repeat;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+    }
+
+    .artwork-badge {
+      background: rgba(11, 18, 32, 0.88);
+      color: #fff;
+      font-weight: 800;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 5px 8px;
+      border-radius: 7px;
+      border: 1px solid rgba(255,255,255,0.2);
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    .meta-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #60a5fa;
+      margin-bottom: 4px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 21px;
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .player-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 18px;
+      position: sticky;
+      top: 12px;
+      z-index: 20;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    .now-speaking {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .speaker-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--rovers-blue);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:hover { background: #223459; }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--rovers-blue);
+      border-color: #3b82f6;
+      padding: 10px 18px;
+      font-size: 14px;
+    }
+    .btn-primary:hover { background: #2563eb; }
+
+    .progress-wrap {
+      flex: 1;
+      min-width: 200px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: #3b82f6;
+      cursor: pointer;
+    }
+
+    .time {
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      color: var(--muted);
+      min-width: 40px;
+    }
+
+    .chapters {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-top: 14px;
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+    }
+
+    .chapter-btn {
+      white-space: nowrap;
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .chapter-btn:hover { color: var(--text); border-color: rgba(96, 165, 250, 0.5); }
+
+    .transcript-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 20px;
+    }
+
+    .transcript-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .transcript-header h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .turn {
+      padding: 11px 13px;
+      border-radius: 11px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+      margin-bottom: 6px;
+    }
+
+    .turn:hover { background: rgba(255, 255, 255, 0.03); }
+
+    .turn.active {
+      background: var(--rovers-blue-soft);
+      border-color: rgba(59, 130, 246, 0.55);
+    }
+
+    .turn-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 3px;
+      font-size: 12px;
+    }
+
+    .speaker-name { font-weight: 800; letter-spacing: 0.04em; }
+    .speaker-LUKE, .speaker-MAX { color: var(--max); }
+    .speaker-FRED, .speaker-BARRY { color: var(--barry); }
+    .speaker-PRIYA { color: var(--priya); }
+
+    .turn-text {
+      margin: 0;
+      font-size: 14px;
+      color: #e2e8f0;
+    }
+
+    @media (max-width: 600px) {
+      .hero { flex-direction: column; align-items: flex-start; }
+      .artwork { width: 76px; height: 76px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div class="artwork">
+        <div class="artwork-badge">GASLIGHT<br/>WEEKLY</div>
+      </div>
+      <div>
+        <div class="meta-kicker">Episode 01 &bull; Bristol Rovers FM2030</div>
+        <h1 id="ep-title">The 55-Goal Box, The £4.5m Clause &amp; A Cold Tuesday at the Mem</h1>
+        <p class="subtitle">Luke (Host) &bull; Fred (Co-Host &amp; Analyst) &bull; Gemini British Audio</p>
+      </div>
+    </header>
+
+    <section class="player-card">
+      <div class="now-speaking">
+        <div class="speaker-pill">
+          <span class="dot" id="speaker-dot"></span>
+          <span id="speaker-status">Ready to play</span>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button class="btn" id="speed-btn" title="Change playback speed">1.0x</button>
+          <a class="btn" href="/audio/ep01.mp3?download=1" download="ep01_gaslight_weekly.mp3">Download MP3</a>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn btn-primary" id="play-btn">Play</button>
+        <button class="btn" id="back-btn">-15s</button>
+        <button class="btn" id="fwd-btn">+15s</button>
+        <div class="progress-wrap">
+          <span class="time" id="cur-time">0:00</span>
+          <input type="range" id="seek" min="0" max="100" value="0" step="0.1" />
+          <span class="time" id="dur-time">0:00</span>
+        </div>
+      </div>
+
+      <div class="chapters" id="chapters"></div>
+      <audio id="audio" preload="metadata" src="/audio/ep01.mp3"></audio>
+    </section>
+
+    <section class="transcript-card">
+      <div class="transcript-header">
+        <h2>Synced Studio Transcript</h2>
+        <span style="font-size:12px; color:var(--muted);">Click any line to jump</span>
+      </div>
+      <div id="transcript">Loading episode timeline...</div>
+    </section>
+  </div>
+
+  <script>
+    const audio = document.getElementById("audio");
+    const playBtn = document.getElementById("play-btn");
+    const backBtn = document.getElementById("back-btn");
+    const fwdBtn = document.getElementById("fwd-btn");
+    const speedBtn = document.getElementById("speed-btn");
+    const seek = document.getElementById("seek");
+    const curTimeEl = document.getElementById("cur-time");
+    const durTimeEl = document.getElementById("dur-time");
+    const speakerStatus = document.getElementById("speaker-status");
+    const speakerDot = document.getElementById("speaker-dot");
+    const chaptersEl = document.getElementById("chapters");
+    const transcriptEl = document.getElementById("transcript");
+
+    const SPEEDS = [1.0, 1.15, 1.25, 1.5, 0.9];
+    let speedIdx = 0;
+    let turns = [];
+    let activeIdx = -1;
+
+    const SPEAKER_COLORS = {
+      LUKE: "#38bdf8",
+      FRED: "#f59e0b",
+      MAX: "#38bdf8",
+      BARRY: "#f59e0b",
+      PRIYA: "#a78bfa",
+    };
+
+    const SPEAKER_ROLES = {
+      LUKE: "LUKE — Host",
+      FRED: "FRED — Co-Host & Analyst",
+      MAX: "MAX — Host",
+      BARRY: "BARRY — Senior Pundit",
+      PRIYA: "PRIYA — Tactics & Data",
+    };
+
+    function fmt(sec) {
+      if (!Number.isFinite(sec) || sec < 0) return "0:00";
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${String(s).padStart(2, "0")}`;
+    }
+
+    playBtn.addEventListener("click", () => {
+      if (audio.paused) audio.play();
+      else audio.pause();
+    });
+
+    audio.addEventListener("play", () => { playBtn.textContent = "Pause"; });
+    audio.addEventListener("pause", () => { playBtn.textContent = "Play"; });
+
+    backBtn.addEventListener("click", () => {
+      audio.currentTime = Math.max(0, audio.currentTime - 15);
+    });
+    fwdBtn.addEventListener("click", () => {
+      audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 15);
+    });
+
+    speedBtn.addEventListener("click", () => {
+      speedIdx = (speedIdx + 1) % SPEEDS.length;
+      const rate = SPEEDS[speedIdx];
+      audio.playbackRate = rate;
+      speedBtn.textContent = `${rate.toFixed(rate % 1 === 0 ? 1 : 2)}x`;
+    });
+
+    audio.addEventListener("loadedmetadata", () => {
+      seek.max = audio.duration || 100;
+      durTimeEl.textContent = fmt(audio.duration);
+    });
+
+    seek.addEventListener("input", () => {
+      audio.currentTime = Number(seek.value);
+    });
+
+    function setActiveTurn(idx) {
+      if (idx === activeIdx) return;
+      if (activeIdx >= 0) {
+        const prev = document.getElementById(`turn-${activeIdx}`);
+        if (prev) prev.classList.remove("active");
+      }
+      activeIdx = idx;
+      if (idx >= 0 && turns[idx]) {
+        const el = document.getElementById(`turn-${idx}`);
+        if (el) {
+          el.classList.add("active");
+          el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+        const sp = turns[idx].speaker;
+        speakerStatus.textContent = SPEAKER_ROLES[sp] || sp;
+        speakerDot.style.background = SPEAKER_COLORS[sp] || "#3b82f6";
+      }
+    }
+
+    audio.addEventListener("timeupdate", () => {
+      const t = audio.currentTime;
+      seek.value = t;
+      curTimeEl.textContent = fmt(t);
+      const found = turns.findIndex((turn) => t >= turn.startSec && t <= turn.endSec + 0.45);
+      if (found !== -1) setActiveTurn(found);
+    });
+
+    async function init() {
+      const res = await fetch("/api/timeline");
+      const data = await res.json();
+      turns = data.turns || [];
+      if (data.episodeTitle) {
+        document.getElementById("ep-title").textContent = data.episodeTitle;
+      }
+
+      // Build chapter buttons by matching key topic openings
+      const chapterMatchers = [
+        { label: "Cold Open: 6 Pts Clear", match: "Hello, and welcome back" },
+        { label: "1. 55-Goal Box & Zone 14", match: "That calm is tactical discipline" },
+        { label: "2. Beecroft Clause & Koné", match: "Which brings us directly to the contract desk" },
+        { label: "3. Jan Window & Donley", match: "Let's talk about the rest of the January window" },
+        { label: "Outro: Retro Roman Glass", match: "while the recruitment lads" },
+      ];
+
+      chaptersEl.innerHTML = "";
+      for (const ch of chapterMatchers) {
+        const found = turns.find((t) => t.text.includes(ch.match));
+        if (!found) continue;
+        const btn = document.createElement("button");
+        btn.className = "chapter-btn";
+        btn.textContent = `${ch.label} (${fmt(found.startSec)})`;
+        btn.addEventListener("click", () => {
+          audio.currentTime = found.startSec;
+          audio.play();
+        });
+        chaptersEl.appendChild(btn);
+      }
+
+      transcriptEl.innerHTML = "";
+      turns.forEach((turn, idx) => {
+        const div = document.createElement("div");
+        div.className = "turn";
+        div.id = `turn-${idx}`;
+        div.innerHTML = `
+          <div class="turn-meta">
+            <span class="speaker-name speaker-${turn.speaker}">${turn.speaker}</span>
+            <span class="time">${fmt(turn.startSec)}</span>
+          </div>
+          <p class="turn-text"></p>
+        `;
+        div.querySelector(".turn-text").textContent = turn.text;
+        div.addEventListener("click", () => {
+          audio.currentTime = turn.startSec;
+          audio.play();
+        });
+        transcriptEl.appendChild(div);
+      });
+    }
+
+    init().catch((err) => {
+      transcriptEl.textContent = "Failed to load episode timeline: " + err.message;
+    });
+  </script>
+</body>
+</html>

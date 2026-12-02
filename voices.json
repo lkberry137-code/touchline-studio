@@ -1,0 +1,30 @@
+{
+  "LUKE": {
+    "envKey": "VOICE_LUKE",
+    "stability": 0.48,
+    "similarity_boost": 0.78,
+    "style": 0.18,
+    "use_speaker_boost": true,
+    "pauseAfterMs": 280,
+    "geminiVoice": "Charon",
+    "geminiProfile": "Natural, neutral modern British English male podcast host. Relaxed, conversational, dry understated wit like Guardian Football Weekly. Clear, grounded, and natural—no exaggerated regional accent and no Americanisms.",
+    "edgeVoice": "en-GB-RyanNeural",
+    "edgeRate": "+0%",
+    "edgePitch": "-1Hz",
+    "notes": "Host. Neutral modern British English, relaxed and dry, keeps the conversation flowing naturally."
+  },
+  "FRED": {
+    "envKey": "VOICE_FRED",
+    "stability": 0.52,
+    "similarity_boost": 0.78,
+    "style": 0.2,
+    "use_speaker_boost": true,
+    "pauseAfterMs": 320,
+    "geminiVoice": "Orus",
+    "geminiProfile": "Authentic, natural contemporary Bristol / West Country British English male co-host (modern Bristolian accent, subtle rhotic r and warm West Country vowels—grounded and real like a Bristol Rovers fan in a pub, NEVER a caricature or pirate voice). Thoughtful football analyst and lifelong supporter, sharp on tactics and contracts, with dry humour.",
+    "edgeVoice": "en-GB-ThomasNeural",
+    "edgeRate": "-2%",
+    "edgePitch": "-4Hz",
+    "notes": "Co-host. Neutral modern British English, slightly deeper/warmer timbre than Luke, sharp on tactics, recruitment, and club reality."
+  }
+}
