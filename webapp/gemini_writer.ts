@@ -68,6 +68,12 @@ export function buildHostProfile(
   return `${accent} ${roleHint}`;
 }
 
+export interface UploadedScreenshot {
+  name: string;
+  mimeType: string;
+  dataBase64: string;
+}
+
 export async function generateEpisodeScript(params: {
   apiKey: string;
   show: ShowRecord;
@@ -75,13 +81,29 @@ export async function generateEpisodeScript(params: {
   episodeTitleHint?: string;
   saveNotes: string;
   fmExportSummary: string;
+  screenshots?: UploadedScreenshot[];
 }): Promise<{ title: string; scriptMd: string; memoryUpdate: string }> {
-  const { apiKey, show, episodeNumber, episodeTitleHint, saveNotes, fmExportSummary } = params;
+  const {
+    apiKey,
+    show,
+    episodeNumber,
+    episodeTitleHint,
+    saveNotes,
+    fmExportSummary,
+    screenshots = [],
+  } = params;
 
   const model = process.env.GEMINI_WRITER_MODEL ?? "gemini-2.5-flash";
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model
   )}:generateContent`;
+
+  const screenshotNotice =
+    screenshots.length > 0
+      ? `ATTACHED FM SCREENSHOTS (${screenshots.length}): ${screenshots
+          .map((s) => s.name)
+          .join(", ")}. Read all visible tables, scores, player names, stats, xG, contracts, and fixtures carefully.`
+      : "";
 
   const prompt = `
 You are the showrunner and scriptwriter for "${show.name}", a two-host British football podcast covering ${show.club_name} (${show.league}${show.stadium ? `, home ground: ${show.stadium}` : ""}).
@@ -101,10 +123,12 @@ ${saveNotes || "(No manual notes provided)"}
 
 ${fmExportSummary ? `EXPORTED FM DATA TABLES:\n${fmExportSummary}` : ""}
 
+${screenshotNotice}
+
 ${episodeTitleHint ? `SUGGESTED TITLE / THEME: ${episodeTitleHint}` : ""}
 
 STRICT RULES:
-1. ACCURACY: Only mention scores, table positions, player stats, wages, clauses, injuries, or transfers that appear in the provided notes, FM exports, or Season Memory. NEVER invent stats or results.
+1. ACCURACY: Only mention scores, table positions, player stats, wages, clauses, injuries, or transfers that appear in the provided notes, FM exports, attached FM screenshots, or Season Memory. NEVER invent stats or results.
 2. NATURAL BRITISH ENGLISH: Authentic UK football idioms ("the gaffer", "away days", "clean sheet", "in the mixer"), contractions, natural back-and-forth, light pushback. Zero Americanisms.
 3. FORMAT: Structure the script into 4 or 5 chapters using exact headers like:
    [00:00 – 01:30] COLD OPEN: ...
@@ -122,6 +146,21 @@ Return valid JSON with this exact schema (no markdown fences):
 }
 `.trim();
 
+  const parts: Array<
+    | { text: string }
+    | { inlineData: { mimeType: string; data: string } }
+  > = [{ text: prompt }];
+
+  for (const shot of screenshots) {
+    parts.push({ text: `Football Manager screenshot (${shot.name}):` });
+    parts.push({
+      inlineData: {
+        mimeType: shot.mimeType,
+        data: shot.dataBase64,
+      },
+    });
+  }
+
   const res = await fetch(url, {
     method: "POST",
     headers: {
@@ -129,7 +168,7 @@ Return valid JSON with this exact schema (no markdown fences):
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
+      contents: [{ parts }],
       generationConfig: {
         responseMimeType: "application/json",
         temperature: 0.75,

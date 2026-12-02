@@ -174,9 +174,9 @@
       <section id="tab-studio" class="tab-panel">
         <div class="studio-grid">
           <div class="studio-card">
-            <h2 class="section-title">1. Drop Your FM Save Data</h2>
+            <h2 class="section-title">1. Drop Screenshots or FM Exports</h2>
             <p class="section-desc">
-              In Football Manager, press <kbd>Ctrl+P</kbd> &rarr; <strong>Web Page (.html)</strong> on your League Table, Squad Stats, or Schedule, then drop the files below — or just paste bullet notes.
+              Grab quick screenshots of your Football Manager views (<kbd>Win+Shift+S</kbd> / <kbd>Cmd+Shift+4</kbd>) and <strong>drop or paste (<kbd>Ctrl+V</kbd>)</strong> them below &mdash; or export tables via <kbd>Ctrl+P</kbd> &rarr; <strong>Web Page (.html)</strong>.
             </p>
 
             <div class="form-group">
@@ -185,17 +185,51 @@
             </div>
 
             <div class="form-group">
-              <label class="field-label" for="fm-files-input">FM Export Files (.html / .txt / .md)</label>
+              <label class="field-label" for="fm-files-input">FM Screenshots (.png / .jpg / .webp) or Exports (.html / .txt / .md)</label>
               <div id="dropzone" class="dropzone">
-                <input id="fm-files-input" type="file" multiple accept=".html,.htm,.txt,.md,.rtf" />
-                <div class="dropzone-label">Drop FM Web Page exports here or click to browse</div>
-                <div id="file-chips" class="file-chips"></div>
+                <input id="fm-files-input" type="file" multiple accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp,.html,.htm,.txt,.md,.rtf" />
+                <div class="dropzone-label">
+                  <strong>Drop screenshots or FM exports here</strong>, click to browse, or press <kbd>Ctrl+V</kbd> to paste a screenshot
+                </div>
+                <div class="dropzone-sub">Up to 10 screenshots &bull; Gemini reads league tables, scores, xG, contracts &amp; squad stats directly</div>
+              </div>
+              <div id="screenshot-previews" class="screenshot-previews hidden"></div>
+              <div id="file-chips" class="file-chips"></div>
+
+              <div class="fm-views-guide">
+                <div class="fm-views-heading">Best FM views to screenshot (2&ndash;4 is plenty)</div>
+                <div class="fm-views-grid">
+                  <div class="fm-view-tip">
+                    <strong>League Table</strong>
+                    <span>Title race, play-off gap, form &amp; GD</span>
+                  </div>
+                  <div class="fm-view-tip">
+                    <strong>Schedule / Results</strong>
+                    <span>Recent scores &amp; upcoming run-in</span>
+                  </div>
+                  <div class="fm-view-tip">
+                    <strong>Squad Stats</strong>
+                    <span>Goals, assists, xG &amp; avg ratings</span>
+                  </div>
+                  <div class="fm-view-tip">
+                    <strong>Data Hub</strong>
+                    <span>xG vs xGA, pass &amp; shot trends</span>
+                  </div>
+                  <div class="fm-view-tip">
+                    <strong>Transfers / Contracts</strong>
+                    <span>Release clauses, wages &amp; new signings</span>
+                  </div>
+                  <div class="fm-view-tip">
+                    <strong>Match Report</strong>
+                    <span>Big wins, upsets &amp; star performers</span>
+                  </div>
+                </div>
               </div>
             </div>
 
             <div class="form-group">
               <label class="field-label" for="draft-notes">Manager's Notes &amp; Storylines</label>
-              <textarea id="draft-notes" class="textarea" rows="6" placeholder="e.g. Beat Wycombe 2-0 at the Mem, Ryan Beecroft signed a new 4-year deal with no release clause, new 19yo striker on loan from Brighton..."></textarea>
+              <textarea id="draft-notes" class="textarea" rows="5" placeholder="e.g. Beat Wycombe 2-0 at the Mem, Ryan Beecroft signed a new 4-year deal with no release clause, new 19yo striker on loan from Brighton..."></textarea>
             </div>
 
             <div class="form-actions">

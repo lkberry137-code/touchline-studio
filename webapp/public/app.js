@@ -7,6 +7,7 @@ const state = {
   timeline: [],
   activeTurnIdx: -1,
   uploadedFiles: [],
+  uploadedScreenshots: [],
   pollTimer: null,
   speeds: [1.0, 1.15, 1.25, 1.5, 0.9],
   speedIdx: 0,
@@ -596,19 +597,205 @@ function setupInteractions() {
     switchTab("studio");
   });
 
-  // FM File Upload
-  document.getElementById("fm-files-input").addEventListener("change", async (e) => {
-    const files = Array.from(e.target.files || []);
-    state.uploadedFiles = [];
-    const chips = document.getElementById("file-chips");
-    chips.innerHTML = "";
-    for (const file of files) {
-      const content = await file.text();
-      state.uploadedFiles.push({ name: file.name, content });
+  // FM Screenshot & File Upload (browse, drag-and-drop, and Ctrl+V paste)
+  const MAX_SCREENSHOTS = 10;
+
+  function isImageFile(file) {
+    return (
+      (file.type && file.type.startsWith("image/")) ||
+      /\.(png|jpe?g|webp|gif)$/i.test(file.name || "")
+    );
+  }
+
+  function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(new Error(`Failed to read ${file.name}`));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function processScreenshot(file, fallbackName) {
+    const rawDataUrl = await readFileAsDataUrl(file);
+    const name = file.name || fallbackName;
+
+    // Resize only if larger than 1920px or > 900 KB so FM tables stay razor-sharp
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const MAX_DIM = 1920;
+        let { width, height } = img;
+        const needsResize = width > MAX_DIM || height > MAX_DIM;
+        const isLarge = file.size > 900 * 1024;
+
+        if (!needsResize && !isLarge) {
+          const comma = rawDataUrl.indexOf(",");
+          const mimeMatch = rawDataUrl.match(/^data:([^;]+);base64,/);
+          resolve({
+            name,
+            mimeType: mimeMatch ? mimeMatch[1] : file.type || "image/png",
+            dataBase64: rawDataUrl.slice(comma + 1),
+            previewUrl: rawDataUrl,
+          });
+          return;
+        }
+
+        if (needsResize) {
+          const scale = Math.min(MAX_DIM / width, MAX_DIM / height);
+          width = Math.round(width * scale);
+          height = Math.round(height * scale);
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const outMime = "image/jpeg";
+        const outUrl = canvas.toDataURL(outMime, 0.88);
+        const comma = outUrl.indexOf(",");
+        resolve({
+          name,
+          mimeType: outMime,
+          dataBase64: outUrl.slice(comma + 1),
+          previewUrl: outUrl,
+        });
+      };
+      img.onerror = () => {
+        const comma = rawDataUrl.indexOf(",");
+        resolve({
+          name,
+          mimeType: file.type || "image/png",
+          dataBase64: rawDataUrl.slice(comma + 1),
+          previewUrl: rawDataUrl,
+        });
+      };
+      img.src = rawDataUrl;
+    });
+  }
+
+  function renderAttachments() {
+    const previewsEl = document.getElementById("screenshot-previews");
+    const chipsEl = document.getElementById("file-chips");
+
+    previewsEl.innerHTML = "";
+    if (state.uploadedScreenshots.length > 0) {
+      previewsEl.classList.remove("hidden");
+      state.uploadedScreenshots.forEach((shot, idx) => {
+        const card = document.createElement("div");
+        card.className = "screenshot-thumb";
+        card.innerHTML = `
+          <img alt="" />
+          <div class="screenshot-thumb-name"></div>
+          <button type="button" class="thumb-remove-btn" title="Remove screenshot">&times;</button>
+        `;
+        card.querySelector("img").src = shot.previewUrl;
+        card.querySelector("img").alt = shot.name;
+        card.querySelector(".screenshot-thumb-name").textContent = shot.name;
+        card.querySelector(".thumb-remove-btn").addEventListener("click", () => {
+          state.uploadedScreenshots.splice(idx, 1);
+          renderAttachments();
+        });
+        previewsEl.appendChild(card);
+      });
+    } else {
+      previewsEl.classList.add("hidden");
+    }
+
+    chipsEl.innerHTML = "";
+    state.uploadedFiles.forEach((file, idx) => {
       const span = document.createElement("span");
       span.className = "file-chip";
-      span.textContent = file.name;
-      chips.appendChild(span);
+      const label = document.createElement("span");
+      label.textContent = file.name;
+      const rm = document.createElement("button");
+      rm.type = "button";
+      rm.className = "chip-remove-btn";
+      rm.title = "Remove file";
+      rm.textContent = "×";
+      rm.addEventListener("click", () => {
+        state.uploadedFiles.splice(idx, 1);
+        renderAttachments();
+      });
+      span.appendChild(label);
+      span.appendChild(rm);
+      chipsEl.appendChild(span);
+    });
+  }
+
+  async function addIncomingFiles(fileList) {
+    const files = Array.from(fileList || []);
+    if (files.length === 0) return;
+    const status = document.getElementById("draft-status");
+    let addedImages = 0;
+
+    for (const file of files) {
+      if (isImageFile(file)) {
+        if (state.uploadedScreenshots.length >= MAX_SCREENSHOTS) {
+          status.textContent = `Maximum of ${MAX_SCREENSHOTS} screenshots per episode reached.`;
+          break;
+        }
+        const shotNum = state.uploadedScreenshots.length + 1;
+        const shot = await processScreenshot(file, `fm-screenshot-${shotNum}.png`);
+        state.uploadedScreenshots.push(shot);
+        addedImages++;
+      } else {
+        const content = await file.text();
+        state.uploadedFiles.push({ name: file.name, content });
+      }
+    }
+
+    renderAttachments();
+    if (addedImages > 0) {
+      status.textContent = `Attached ${state.uploadedScreenshots.length} screenshot${state.uploadedScreenshots.length === 1 ? "" : "s"}.`;
+      setTimeout(() => {
+        if (status.textContent.startsWith("Attached ")) status.textContent = "";
+      }, 2500);
+    }
+  }
+
+  const fmFilesInput = document.getElementById("fm-files-input");
+  const dropzoneEl = document.getElementById("dropzone");
+
+  fmFilesInput.addEventListener("change", async (e) => {
+    await addIncomingFiles(e.target.files);
+    fmFilesInput.value = "";
+  });
+
+  ["dragenter", "dragover"].forEach((ev) => {
+    dropzoneEl.addEventListener(ev, (e) => {
+      e.preventDefault();
+      dropzoneEl.classList.add("drag-over");
+    });
+  });
+
+  ["dragleave", "drop"].forEach((ev) => {
+    dropzoneEl.addEventListener(ev, (e) => {
+      e.preventDefault();
+      dropzoneEl.classList.remove("drag-over");
+    });
+  });
+
+  dropzoneEl.addEventListener("drop", async (e) => {
+    if (e.dataTransfer?.files?.length) {
+      await addIncomingFiles(e.dataTransfer.files);
+    }
+  });
+
+  // Paste screenshots directly with Ctrl+V / Cmd+V when on the New Episode Studio tab
+  document.addEventListener("paste", async (e) => {
+    const studioActive = document.getElementById("tab-studio")?.classList.contains("active");
+    if (!studioActive) return;
+    const items = Array.from(e.clipboardData?.items || []);
+    const imageFiles = items
+      .filter((item) => item.type && item.type.startsWith("image/"))
+      .map((item) => item.getAsFile())
+      .filter(Boolean);
+    if (imageFiles.length > 0) {
+      e.preventDefault();
+      await addIncomingFiles(imageFiles);
     }
   });
 
@@ -625,13 +812,21 @@ function setupInteractions() {
     const saveNotes = document.getElementById("draft-notes").value.trim();
     const titleHint = document.getElementById("draft-title-hint").value.trim();
 
-    if (!saveNotes && state.uploadedFiles.length === 0) {
-      status.textContent = "Add at least one FM export file or some save notes first.";
+    if (
+      !saveNotes &&
+      state.uploadedFiles.length === 0 &&
+      state.uploadedScreenshots.length === 0
+    ) {
+      status.textContent = "Drop a screenshot, attach an FM export, or add some save notes first.";
       return;
     }
 
     btn.disabled = true;
-    status.textContent = "Drafting 5-chapter script with Gemini...";
+    const shotCount = state.uploadedScreenshots.length;
+    status.textContent =
+      shotCount > 0
+        ? `Reading ${shotCount} FM screenshot${shotCount === 1 ? "" : "s"} & drafting script with Gemini...`
+        : "Drafting 5-chapter script with Gemini...";
     try {
       const { episode } = await apiFetch(`/api/shows/${show.id}/episodes/draft`, {
         method: "POST",
@@ -639,6 +834,11 @@ function setupInteractions() {
           titleHint,
           saveNotes,
           files: state.uploadedFiles,
+          screenshots: state.uploadedScreenshots.map(({ name, mimeType, dataBase64 }) => ({
+            name,
+            mimeType,
+            dataBase64,
+          })),
         }),
       });
       state.episodes.unshift(episode);
@@ -646,7 +846,8 @@ function setupInteractions() {
       document.getElementById("draft-notes").value = "";
       document.getElementById("draft-title-hint").value = "";
       state.uploadedFiles = [];
-      document.getElementById("file-chips").innerHTML = "";
+      state.uploadedScreenshots = [];
+      renderAttachments();
       status.textContent = "";
       renderEpisodeList();
       renderActiveEpisode();

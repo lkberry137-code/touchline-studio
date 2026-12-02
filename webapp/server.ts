@@ -25,6 +25,7 @@ import {
   buildHostProfile,
   GEMINI_VOICES,
   generateEpisodeScript,
+  UploadedScreenshot,
 } from "./gemini_writer.js";
 import { parseChapters, PronunciationRule } from "../src/parse_script.js";
 import {
@@ -69,13 +70,13 @@ async function readJsonBody<T = Record<string, unknown>>(
 ): Promise<T> {
   const chunks: Buffer[] = [];
   let total = 0;
-  const MAX_BODY = 12 * 1024 * 1024; // 12 MB (plenty for multiple FM HTML exports)
+  const MAX_BODY = 24 * 1024 * 1024; // 24 MB (plenty for multiple FM screenshots + HTML exports)
 
   for await (const chunk of req) {
     const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
     total += buf.length;
     if (total > MAX_BODY) {
-      throw new Error("Request body too large (max 12 MB).");
+      throw new Error("Request body too large (max 24 MB). Try attaching fewer screenshots at once.");
     }
     chunks.push(buf);
   }
@@ -612,7 +613,7 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 201, { episode });
     }
 
-    // --- Auto-Draft Episode Script from FM Exports + Notes ---
+    // --- Auto-Draft Episode Script from FM Exports, Screenshots + Notes ---
     const draftMatch = pathname.match(/^\/api\/shows\/([^/]+)\/episodes\/draft$/);
     if (draftMatch && method === "POST") {
       const show = getShowById(draftMatch[1]);
@@ -622,9 +623,38 @@ const server = http.createServer(async (req, res) => {
         titleHint?: string;
         saveNotes?: string;
         files?: UploadedFmFile[];
+        screenshots?: UploadedScreenshot[];
       }>(req);
 
-      const fmExportSummary = parseFmExports(body.files || []);
+      const ALLOWED_IMG_MIME = new Set([
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "image/gif",
+      ]);
+      const screenshots = (body.screenshots || [])
+        .filter(
+          (s): s is UploadedScreenshot =>
+            Boolean(s && s.dataBase64 && ALLOWED_IMG_MIME.has(s.mimeType))
+        )
+        .slice(0, 10)
+        .map((s) => ({
+          name: String(s.name || "screenshot.png").slice(0, 120),
+          mimeType: s.mimeType,
+          dataBase64: s.dataBase64,
+        }));
+
+      const parsedTextExports = parseFmExports(body.files || []);
+      const screenshotSummary =
+        screenshots.length > 0
+          ? `### Attached FM Screenshots (${screenshots.length})\n${screenshots
+              .map((s) => `- ${s.name}`)
+              .join("\n")}`
+          : "";
+      const fmExportSummary = [parsedTextExports, screenshotSummary]
+        .filter(Boolean)
+        .join("\n\n");
+
       const existingEps = listEpisodes(show.id);
       const nextNum =
         existingEps.reduce((m, e) => Math.max(m, e.episode_number), 0) + 1;
@@ -635,7 +665,8 @@ const server = http.createServer(async (req, res) => {
         episodeNumber: nextNum,
         episodeTitleHint: body.titleHint,
         saveNotes: body.saveNotes || "",
-        fmExportSummary,
+        fmExportSummary: parsedTextExports,
+        screenshots,
       });
 
       const episode = createEpisode({
